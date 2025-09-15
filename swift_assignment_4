@@ -1,0 +1,126 @@
+//swift code copied from xcode
+//
+
+import Foundation
+
+// MARK: - Protocols
+
+// Represents a downloadable content item
+protocol Content {
+    var name: String { get }
+    var sizeInMB: Double { get }
+    var price: Double { get }
+}
+
+// Represents a content server that can serve one type of content
+protocol ContentServer {
+    associatedtype ContentType: Content
+    
+    var contents: [ContentType] { get }
+    var downloadSpeedMbps: Double { get } // Megabits per second
+    
+    func availableContent() -> [ContentType]
+    func serveContent(named names: [String]) -> (items: [ContentType], totalDownloadTime: Double, totalPrice: Double)
+}
+
+// Represents a store that uses multiple content servers
+protocol Store {
+    func chooseContent(from server: any ContentServer, named names: [String])
+}
+
+// MARK: - Concrete Content Types
+
+struct Music: Content {
+    let name: String
+    let sizeInMB: Double
+    let price: Double
+}
+
+struct Video: Content {
+    let name: String
+    let sizeInMB: Double
+    let price: Double
+}
+
+struct PDF: Content {
+    let name: String
+    let sizeInMB: Double
+    let price: Double
+}
+
+// MARK: - Concrete Servers
+
+struct MusicServer: ContentServer {
+    var contents: [Music]
+    var downloadSpeedMbps: Double
+    
+    func availableContent() -> [Music] {
+        return contents
+    }
+
+    func serveContent(named names: [String]) -> (items: [Music], totalDownloadTime: Double, totalPrice: Double) {
+        let selected = contents.filter { names.contains($0.name) }
+        let totalSizeMB = selected.reduce(0) { $0 + $1.sizeInMB }
+        let totalPrice = selected.reduce(0) { $0 + $1.price }
+        
+        let totalDownloadTime = (totalSizeMB * 8) / downloadSpeedMbps // Convert MB to Megabits
+
+        return (selected, totalDownloadTime, totalPrice)
+    }
+}
+
+struct VideoServer: ContentServer {
+    var contents: [Video]
+    var downloadSpeedMbps: Double
+    
+    func availableContent() -> [Video] {
+        return contents
+    }
+
+    func serveContent(named names: [String]) -> (items: [Video], totalDownloadTime: Double, totalPrice: Double) {
+        let selected = contents.filter { names.contains($0.name) }
+        let totalSizeMB = selected.reduce(0) { $0 + $1.sizeInMB }
+        let totalPrice = selected.reduce(0) { $0 + $1.price }
+        
+        let totalDownloadTime = (totalSizeMB * 8) / downloadSpeedMbps
+
+        return (selected, totalDownloadTime, totalPrice)
+    }
+}
+
+struct PDFServer: ContentServer {
+    var contents: [PDF]
+    var downloadSpeedMbps: Double
+    
+    func availableContent() -> [PDF] {
+        return contents
+    }
+
+    func serveContent(named names: [String]) -> (items: [PDF], totalDownloadTime: Double, totalPrice: Double) {
+        let selected = contents.filter { names.contains($0.name) }
+        let totalSizeMB = selected.reduce(0) { $0 + $1.sizeInMB }
+        let totalPrice = selected.reduce(0) { $0 + $1.price }
+        
+        let totalDownloadTime = (totalSizeMB * 8) / downloadSpeedMbps
+
+        return (selected, totalDownloadTime, totalPrice)
+    }
+}
+
+// MARK: - Concrete Store
+
+struct DigitalContentStore: Store {
+    func chooseContent(from server: any ContentServer, named names: [String]) {
+        <#code#>
+    }
+    
+    func chooseContent<T: ContentServer>(from server: T, named names: [String]) {
+        let result = server.serveContent(named: names)
+        print("Downloading the following content:")
+        for item in result.items {
+            print("• \(item.name) - \(item.sizeInMB)MB - $\(item.price)")
+        }
+        print("Total download time: \(String(format: "%.2f", result.totalDownloadTime)) seconds")
+        print("Total price: $\(String(format: "%.2f", result.totalPrice))\n")
+    }
+}
